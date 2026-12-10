@@ -152,7 +152,9 @@ select,textarea,input{touch-action:auto}
 
 /* ── controls row ───────────────────────────────────────── */
 .controls{display:flex; align-items:center; gap:8px; padding:6px 2px 2px}
-.model-wrap{position:relative; flex:1 1 auto; min-width:0}
+.model-wrap{position:relative; flex:1 1 auto; min-width:0; max-width:360px}
+.credit{margin-left:auto}
+@media (max-width:420px){ .model-wrap{max-width:none} .credit{margin-left:0} }
 .model-wrap select{
   -webkit-appearance:none; appearance:none; width:100%;
   padding:8px 28px 8px 12px; border-radius:11px; border:0;
@@ -202,6 +204,7 @@ select,textarea,input{touch-action:auto}
 .banner{
   margin:2px 16px 12px; border-radius:16px; padding:12px 14px; font-size:13px; line-height:1.5;
   background:var(--surface); box-shadow:var(--shadow-card); display:grid; gap:5px; color:var(--ink);
+  flex:0 0 auto;
 }
 .banner b{font-weight:600}
 .banner .b-title{display:flex; align-items:center; gap:6px; font-weight:600; font-size:13px; letter-spacing:-.01em}
@@ -216,10 +219,10 @@ select,textarea,input{touch-action:auto}
 /* ── thread ─────────────────────────────────────────────── */
 .thread{
   position:absolute; inset:0; z-index:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
-  overscroll-behavior:contain;
+  overscroll-behavior:contain; display:flex; flex-direction:column;
   padding-top:var(--top-h); padding-bottom:calc(var(--composer-h) + 6px);
 }
-.messages{display:flex; flex-direction:column; gap:16px; padding:10px 16px 6px}
+.messages{display:flex; flex-direction:column; gap:16px; padding:10px 16px 6px; flex:0 0 auto}
 
 .msg{display:flex; flex-direction:column; max-width:86%; min-width:0; animation:msgIn .24s cubic-bezier(.2,.8,.2,1) both}
 .msg.me{align-self:flex-end; align-items:flex-end}
@@ -349,9 +352,17 @@ select,textarea,input{touch-action:auto}
 
 /* ── welcome screen ─────────────────────────────────────── */
 .empty{
-  min-height:calc(100dvh - var(--top-h) - var(--composer-h) - 6px);
+  flex:1 0 auto;
   padding:18px 20px 8px; text-align:center; color:var(--ink-2);
   display:flex; flex-direction:column; align-items:center; justify-content:center;
+}
+@media (max-height:780px){
+  .emblem{width:64px; height:64px; margin-bottom:12px}
+  .emblem-core{width:58px; height:58px; border-radius:18px}
+  .emblem-core svg{width:26px; height:26px}
+  .empty h2{font-size:20px}
+  .starters{margin-top:18px; gap:9px}
+  .starter{padding:11px 12px 12px}
 }
 .emblem{position:relative; width:76px; height:76px; display:grid; place-items:center; margin-bottom:16px}
 .emblem-glow{
