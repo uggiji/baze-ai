@@ -207,14 +207,13 @@ select,textarea,input{touch-action:auto}
   flex:0 0 auto;
 }
 .banner b{font-weight:600}
-.banner .b-title{display:flex; align-items:center; gap:6px; font-weight:600; font-size:13px; letter-spacing:-.01em}
+.banner .b-title{display:flex; align-items:center; gap:7px; font-weight:600; font-size:13px; letter-spacing:-.01em}
+.banner .b-title::before{content:""; flex:0 0 auto; width:7px; height:7px; border-radius:50%; background:currentColor}
 .banner .b-body{color:var(--ink-2)}
 .banner .b-actions{display:flex; gap:10px; margin-top:3px}
 .banner .b-btn{font-size:12.5px; font-weight:600; color:var(--accent)}
-.banner[data-kind="warn"]{background:var(--warn-soft); box-shadow:none; color:var(--warn)}
-.banner[data-kind="danger"]{background:var(--danger-soft); box-shadow:none; color:var(--danger)}
-.banner[data-kind="warn"] .b-body,.banner[data-kind="danger"] .b-body{color:inherit; opacity:.9}
-.banner[data-kind="warn"] .b-btn,.banner[data-kind="danger"] .b-btn{color:inherit}
+.banner[data-kind="warn"] .b-title{color:var(--warn)}
+.banner[data-kind="danger"] .b-title{color:var(--danger)}
 
 /* ── thread ─────────────────────────────────────────────── */
 .thread{
