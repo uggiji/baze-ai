@@ -198,6 +198,11 @@ select,textarea,input{touch-action:auto}
 .meta{display:flex; align-items:center; gap:8px; margin-top:5px; padding:0 2px; font-size:11px; color:var(--ink-2)}
 .meta button{font-size:11px; color:var(--ink-2); text-decoration:underline; text-underline-offset:2px}
 .meta .dot{opacity:.45}
+.meta .auto-badge{
+  display:inline-flex; align-items:center; gap:2px; padding:1px 6px; border-radius:999px;
+  border:1px solid var(--line); background:var(--accent-soft); color:var(--accent);
+  font-size:10px; font-weight:600; line-height:1.55; letter-spacing:.01em; white-space:nowrap;
+}
 .msg.me .meta{justify-content:flex-end}
 
 .typing{display:inline-flex; gap:4px; padding:4px 2px}
@@ -481,6 +486,8 @@ var FALLBACK_MODELS = [
   { id:"gemini-4-carbon",   owned_by:"gemini" },
   { id:"sonar-pro",         owned_by:"perplexity" }
 ];
+
+var AUTO_MODEL = "auto";   // 모델 드롭다운의 '✨ 자동 선택' 값 (localStorage에 이 값 그대로 저장)
 
 var GROUPS = [
   { key:"anthropic", label:"Anthropic · Claude" },
@@ -781,15 +788,24 @@ function providerOf(m){
   if (/google|gemini/.test(ob) || id.indexOf("gemini") === 0 || id.indexOf("google/") === 0) return "google";
   return "other";
 }
+function modelList(){
+  return state.models.length ? state.models : FALLBACK_MODELS;
+}
+function defaultModelId(){
+  var list = modelList();
+  for (var i=0;i<list.length;i++) if (list[i] && list[i].id) return list[i].id;
+  return "claude-sonnet-5-5";
+}
 function renderModels(){
-  var list = state.models.length ? state.models : FALLBACK_MODELS;
+  var list = modelList();
   var buckets = {};
   for (var i=0;i<list.length;i++){
     if (!list[i] || !list[i].id) continue;
     var g = providerOf(list[i]);
     (buckets[g] || (buckets[g] = [])).push(list[i].id);
   }
-  var html = "";
+  // ✨ 자동 선택은 항상 최상단 — 수동 모델과 같은 방식으로 K_MODEL에 저장된다
+  var html = '<option value="' + AUTO_MODEL + '">\u2728 \uc790\ub3d9 \uc120\ud0dd (\uc9c8\ubb38 \ub9de\ucda4)</option>';
   var any = false;
   for (var j=0;j<GROUPS.length;j++){
     var grp = GROUPS[j];
@@ -803,19 +819,102 @@ function renderModels(){
     html += '</optgroup>';
   }
   if (!any){
-    html = '<optgroup label="기본 목록"><option value="claude-sonnet-5-5">claude-sonnet-5-5</option></optgroup>';
+    html = '<option value="' + AUTO_MODEL + '">\u2728 \uc790\ub3d9 \uc120\ud0dd (\uc9c8\ubb38 \ub9de\ucda4)</option>' +
+      '<optgroup label="기본 목록"><option value="claude-sonnet-5-5">claude-sonnet-5-5</option></optgroup>';
   }
   el.modelSelect.innerHTML = html;
   var want = state.model;
-  if (!want || !findModel(want)) want = (state.models[0] && state.models[0].id) || "claude-sonnet-5-5";
+  if (want !== AUTO_MODEL && (!want || !findModel(want))) want = defaultModelId();
   state.model = want;
   try { el.modelSelect.value = want; } catch(e){}
 }
 function findModel(id){
-  var list = state.models.length ? state.models : FALLBACK_MODELS;
+  var list = modelList();
   for (var i=0;i<list.length;i++) if (list[i].id === id) return list[i];
   return null;
 }
+
+/* ── auto model routing (✨ 자동 선택) ──────────────────── */
+/* __AUTO_ROUTER_START__ */
+var AUTO_ROUTES = {
+  search: {
+    tag: "검색",
+    chain: ["sonar-pro", "sonar-reasoning-pro", "gemini-4-carbon", "claude-sonnet-5-5"],
+    fuzzy: /sonar|perplex|gemini-4-carbon/
+  },
+  reason: {
+    tag: "추론",
+    chain: ["claude-opus-5-5", "gpt-6.1-terra", "claude-sonnet-5-5"],
+    fuzzy: /opus|terra|reason/
+  },
+  light: {
+    tag: "경량",
+    chain: ["claude-haiku-5-5", "gpt-6-luna", "gemini-3.8-flash"],
+    fuzzy: /haiku|luna|flash/
+  },
+  base: {
+    tag: "기본",
+    chain: ["claude-sonnet-5-5", "gpt-6.1-sol", "gemini-4-carbon"],
+    fuzzy: /sonnet|sol|carbon/
+  }
+};
+// 최신·검색형: 시사/실시간/가격/날씨 등 지금 바깥 세상 값을 물을 때
+var RX_SEARCH = /(오늘|어제|내일|최근|요즘|최신|뉴스|속보|실시간|현재|지금|이번\s*(주|달|해)|올해|날씨|기온|강수|미세먼지|황사|환율|주가|시세|가격|시가|얼마|순위|랭킹|트렌드|검색|찾아|알아봐|개봉|출시|경기\s*결과|스코어|202[3-9])/i;
+var RX_SEARCH_EN = /(today|tonight|yesterday|tomorrow|latest|recent|news|weather|forecast|price|stock|search|live|real[\s-]?time|current|this week|right now)/i;
+// 코드/오류 — 번역 프리셋이라도 경량 모델로 보내지 않는 강한 신호
+var RX_CODE = /(코드|코딩|소스\s*코드|에러|오류|버그|디버그|디버깅|예외\s*처리|컴파일|린트|리팩터|리팩토링|`{3}|\bfunction\b|\bclass\b|\bimport\b|\berror\b|\bbug\b|\bdebug\b|\bstack\s*trace\b|\bTypeError\b|\bundefined\b)/i;
+// 고난도 추론·전공·설계
+var RX_REASON = /(구현|함수|메서드|알고리즘|최적화|설계|아키텍처|패턴|자료\s*구조|복잡도|증명|유도|미분|적분|계산|비교|차이|장단점|진단|감별|분석|논문|통계|회귀|원인|근거|추론|판단|정당화|왜\s|왜\?|왜$|\bwhy\b|\bprove\b|\bderive\b|\bcompare\b|\bdesign\b|\barchitecture\b|\balgorithm\b|\bcomplexity\b)/i;
+
+function autoAvailableIds(availableModels){
+  var src = (availableModels && availableModels.length) ? availableModels
+    : (typeof FALLBACK_MODELS !== "undefined" ? FALLBACK_MODELS : []);
+  var out = [];
+  for (var i=0;i<src.length;i++){
+    var m = src[i];
+    var id = (typeof m === "string") ? m : (m && m.id);
+    if (id && out.indexOf(String(id)) < 0) out.push(String(id));
+  }
+  return out;
+}
+
+function autoChoose(route, ids){
+  var cfg = AUTO_ROUTES[route] || AUTO_ROUTES.base;
+  for (var i=0;i<cfg.chain.length;i++){
+    if (ids.indexOf(cfg.chain[i]) >= 0) return cfg.chain[i];
+  }
+  for (var j=0;j<ids.length;j++){
+    if (cfg.fuzzy.test(ids[j])) return ids[j];
+  }
+  if (ids.length) return ids[0];
+  return AUTO_ROUTES.base.chain[0];
+}
+
+// 질문 성격 → 사용 가능한 모델 중 하나. 반환: { id, route, tag }
+function pickAutoModel(text, preset, availableModels){
+  var body = String(text == null ? "" : text).trim();
+  var p = String(preset || "");
+  var ids = autoAvailableIds(availableModels);
+  var isEnglish = (p === "english");
+  var route;
+
+  if (RX_SEARCH.test(body) || RX_SEARCH_EN.test(body)){
+    route = "search";
+  } else if (p === "tutor" || RX_CODE.test(body) || RX_REASON.test(body) || (body.length >= 160 && !isEnglish)){
+    route = "reason";
+  } else if (isEnglish){
+    route = "light";
+  } else if (p === "summary"){
+    route = "base";
+  } else if (body.length > 0 && body.length <= 40){
+    route = "light";
+  } else {
+    route = "base";
+  }
+
+  return { id: autoChoose(route, ids), route: route, tag: AUTO_ROUTES[route].tag };
+}
+/* __AUTO_ROUTER_END__ */
 
 /* ── presets ─────────────────────────────────────────────── */
 function renderPresets(){
@@ -921,15 +1020,19 @@ function appendMessageEl(m, idx){
   if (m.role !== "error"){
     var meta = document.createElement("div");
     meta.className = "meta";
-    var bits = [];
-    if (m.model) bits.push(m.model);
-    if (m.ts) bits.push(fmtTime(m.ts));
-    meta.innerHTML = bits.map(esc).join('<span class="dot">·</span>');
+    var parts = [];
+    if (m.auto && m.model){
+      parts.push('<span class="auto-badge" title="✨ 자동 선택된 모델">✨ ' + esc(m.model + (m.tag ? " · " + m.tag : "")) + '</span>');
+    } else if (m.model){
+      parts.push(esc(m.model));
+    }
+    if (m.ts) parts.push(esc(fmtTime(m.ts)));
+    meta.innerHTML = parts.join('<span class="dot">·</span>');
     if (m.role === "assistant" && m.content){
       var copy = document.createElement("button");
       copy.textContent = "복사";
       copy.addEventListener("click", function(){ copyText(m.content, copy); });
-      if (bits.length){
+      if (parts.length){
         var d = document.createElement("span");
         d.className = "dot"; d.textContent = "·";
         meta.appendChild(d);
@@ -1224,11 +1327,23 @@ async function sendMessage(text){
   saveConv();
   renderThread();
 
-  var node = appendMessageEl({ role:"assistant", content:"", ts:Date.now(), model:state.model }, -1);
+  // ✨ 자동 선택: 이 질문에 쓸 모델을 지금 고른다 (요청 본문과 기록에 실제 모델을 남긴다)
+  var routePick = null;
+  var modelId = state.model;
+  if (state.model === AUTO_MODEL){
+    routePick = pickAutoModel(text, state.preset, state.models);
+    modelId = routePick.id;
+  }
+
+  var node = appendMessageEl({ role:"assistant", content:"", ts:Date.now(), model:modelId, auto:!!routePick, tag:routePick && routePick.tag }, -1);
   node.bubble.classList.add("streaming");
   node.bubble.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
   var meta = node.wrap.querySelector(".meta");
-  if (meta) meta.innerHTML = "";
+  if (meta){
+    meta.innerHTML = routePick
+      ? '<span class="auto-badge" title="✨ 자동 선택된 모델">✨ ' + esc(modelId + " · " + routePick.tag) + '</span>'
+      : "";
+  }
   scrollBottom(true);
 
   setBusy(true);
@@ -1248,7 +1363,7 @@ async function sendMessage(text){
     scrollBottom(false);
   }
 
-  var payload = { model: state.model, messages: bodyFor(state.conv.messages), stream: true };
+  var payload = { model: modelId, messages: bodyFor(state.conv.messages), stream: true };
   var failure = null;
   var aborted = false;
   try {
@@ -1261,7 +1376,7 @@ async function sendMessage(text){
     } else if (retriable && acc === ""){
       // 스트리밍 미지원/형식 오류 → 일반 JSON으로 한 번 더
       try {
-        var jsonPayload = { model: state.model, messages: bodyFor(state.conv.messages), stream: false };
+        var jsonPayload = { model: modelId, messages: bodyFor(state.conv.messages), stream: false };
         await chatStream(jsonPayload, controller.signal, onDelta);
       } catch(e2){
         var err2 = (e2 instanceof ApiError) ? e2 : netError(e2);
@@ -1278,7 +1393,7 @@ async function sendMessage(text){
   node.bubble.classList.remove("streaming");
 
   if (acc){
-    state.conv.messages.push({ role:"assistant", content:acc, ts:Date.now(), model:state.model });
+    state.conv.messages.push({ role:"assistant", content:acc, ts:Date.now(), model:modelId, auto:!!routePick, tag:routePick && routePick.tag });
     saveConv();
     renderThread();
     if (failure) appendError(describeError(failure));
