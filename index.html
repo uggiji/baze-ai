@@ -1235,7 +1235,7 @@ function md(src){
       continue;
     }
     if (/^(-{3,}|\*{3,}|_{3,})$/.test(t)){ closeAll(); out.push("<hr>"); continue; }
-    var bq = t.match(/^>\s?(.*)$/);
+    var bq = t.match(/^(?:&gt;|>)\s?(.*)$/);
     if (bq){ closeList(); quote.push(bq[1]); continue; }
     var ul = t.match(/^[-*•]\s+(.*)$/);
     if (ul){
