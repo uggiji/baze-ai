@@ -8,7 +8,7 @@
 3. 오른쪽 위 **`🔑 설정`** 에 `baze_...` API 키를 붙여넣습니다.
 
 ## 모델 선택
-- 드롭다운 맨 위의 **`✨ 자동 선택 (질문 맞춤)`** 을 고르면 질문에 따라 모델을 알아서 고릅니다. 선택값은 수동 모델과 똑같이 `localStorage`(`baze_chat_model_v1`)에 저장됩니다.
+- 드롭다운 맨 위의 **`자동 선택 (질문 맞춤)`** 을 고르면 질문에 따라 모델을 알아서 고릅니다. 선택값은 수동 모델과 똑같이 `localStorage`(`baze_chat_model_v1`)에 저장됩니다.
   - 최신·검색형(오늘/최근/뉴스/날씨/가격/환율/검색…) → `sonar-pro` → `sonar-reasoning-pro` → `gemini-4-carbon` → `claude-sonnet-5-5`
   - 고난도 추론·코딩·설계·전공(튜터 프리셋, 160자 이상, 코드/에러/비교/진단/계산…) → `claude-opus-5-5` → `gpt-6.1-terra` → `claude-sonnet-5-5`
   - 가벼운 번역·단답(영어·번역 프리셋, 40자 이하) → `claude-haiku-5-5` → `gpt-6-luna` → `gemini-3.8-flash`

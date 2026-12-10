@@ -172,14 +172,6 @@ select,textarea,input{touch-action:auto}
   }
   .sb-gear:active{background:var(--surface-2); color:var(--ink)}
   .sb-gear svg{width:19px; height:19px}
-
-  /* 채팅 영역: 화면 끝까지 채우고 읽기 폭만 820px 중앙 정렬 */
-  #btnConvs{display:none}
-  .top-row, .controls, .presets{width:100%; max-width:820px; margin-left:auto; margin-right:auto}
-  .messages{width:100%; max-width:820px; margin:0 auto}
-  .banner{width:calc(100% - 48px); max-width:820px; margin-left:auto; margin-right:auto}
-  .empty{padding-left:32px; padding-right:32px}
-  .composer .input-shell{max-width:820px; margin:0 auto}
 }
 
 /* ── top bar (frosted, holds nav + controls + presets) ──── */
@@ -595,6 +587,17 @@ select,textarea,input{touch-action:auto}
 .conv-del{flex:0 0 auto; font-size:12px; color:var(--ink-3); padding:6px 10px; border-radius:9px; transition:background .15s ease}
 .conv-del.armed{color:var(--danger); background:var(--danger-soft); font-weight:600}
 .newconv{margin-top:14px}
+
+/* ── 넓은 화면(768px+): 채팅 영역이 화면 끝까지, 읽기 폭만 820px 중앙 ── */
+@media (min-width:768px){
+  #btnConvs{display:none}
+  .top-row, .controls, .presets{width:100%; max-width:820px; margin-left:auto; margin-right:auto}
+  .top-row{justify-content:flex-end}   /* 왼쪽 메뉴 버튼이 없으니 설정 버튼은 오른쪽 끝에 */
+  .messages{width:100%; max-width:820px; margin-left:auto; margin-right:auto}
+  .banner{width:calc(100% - 48px); max-width:820px; margin:12px auto 12px}
+  .empty{padding-left:36px; padding-right:36px}
+  .composer .input-shell{max-width:820px; margin-left:auto; margin-right:auto}
+}
 </style>
 </head>
 <body>
@@ -1157,7 +1160,7 @@ function renderModels(){
     (buckets[g] || (buckets[g] = [])).push(list[i].id);
   }
   // ✨ 자동 선택은 항상 최상단 — 수동 모델과 같은 방식으로 K_MODEL에 저장된다
-  var html = '<option value="' + AUTO_MODEL + '">\u2728 \uc790\ub3d9 \uc120\ud0dd (\uc9c8\ubb38 \ub9de\ucda4)</option>';
+  var html = '<option value="' + AUTO_MODEL + '">\uc790\ub3d9 \uc120\ud0dd (\uc9c8\ubb38 \ub9de\ucda4)</option>';
   var any = false;
   for (var j=0;j<GROUPS.length;j++){
     var grp = GROUPS[j];
@@ -1171,7 +1174,7 @@ function renderModels(){
     html += '</optgroup>';
   }
   if (!any){
-    html = '<option value="' + AUTO_MODEL + '">\u2728 \uc790\ub3d9 \uc120\ud0dd (\uc9c8\ubb38 \ub9de\ucda4)</option>' +
+    html = '<option value="' + AUTO_MODEL + '">\uc790\ub3d9 \uc120\ud0dd (\uc9c8\ubb38 \ub9de\ucda4)</option>' +
       '<optgroup label="기본 목록"><option value="claude-sonnet-5-5">claude-sonnet-5-5</option></optgroup>';
   }
   el.modelSelect.innerHTML = html;
